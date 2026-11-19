@@ -1,0 +1,6 @@
+numpy
+torch
+trimesh
+scikit-learn
+matplotlib
+tqdm
