@@ -1,6 +1,6 @@
 import trimesh
 import numpy as np
-
+import os
 
 def load_off_as_pointcloud(path, num_points=1024):
     """Load a .off mesh file and sample a fixed-size point cloud from its surface."""
@@ -16,3 +16,19 @@ def normalize_pointcloud(points):
     furthest_distance = np.max(np.linalg.norm(points, axis=1))
     points = points / furthest_distance
     return points
+
+CLASSES = [
+    "bathtub", "bed", "chair", "desk", "dresser",
+    "monitor", "night_stand", "sofa", "table", "toilet",
+]
+
+
+def list_samples(root, split):
+    """List (filepath, label_index) pairs for a given split ('train' or 'test')."""
+    samples = []
+    for label_idx, class_name in enumerate(CLASSES):
+        class_dir = os.path.join(root, class_name, split)
+        for fname in sorted(os.listdir(class_dir)):
+            if fname.endswith(".off"):
+                samples.append((os.path.join(class_dir, fname), label_idx))
+    return samples
