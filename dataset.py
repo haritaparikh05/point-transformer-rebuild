@@ -2,12 +2,19 @@ import torch
 from torch.utils.data import Dataset
 
 from modelnet_utils import list_samples, load_off_as_pointcloud, normalize_pointcloud
-
+from modelnet_utils import (
+    list_samples,
+    load_off_as_pointcloud,
+    normalize_pointcloud,
+    random_rotate_z,
+    jitter_points,
+)
 
 class ModelNet10Dataset(Dataset):
     def __init__(self, root="data/ModelNet10", split="train", num_points=1024):
         self.samples = list_samples(root, split)
         self.num_points = num_points
+        self.split = split
 
     def __len__(self):
         return len(self.samples)
@@ -16,5 +23,10 @@ class ModelNet10Dataset(Dataset):
         path, label = self.samples[idx]
         points = load_off_as_pointcloud(path, self.num_points)
         points = normalize_pointcloud(points)
+
+        if self.split == "train":
+            points = random_rotate_z(points)
+            points = jitter_points(points)
+
         points = torch.from_numpy(points)
         return points, label

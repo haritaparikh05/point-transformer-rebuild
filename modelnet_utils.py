@@ -32,3 +32,20 @@ def list_samples(root, split):
             if fname.endswith(".off"):
                 samples.append((os.path.join(class_dir, fname), label_idx))
     return samples
+
+def random_rotate_z(points):
+    """Randomly rotate the point cloud around the vertical (z) axis."""
+    theta = np.random.uniform(0, 2 * np.pi)
+    cos, sin = np.cos(theta), np.sin(theta)
+    rotation_matrix = np.array([
+        [cos, -sin, 0],
+        [sin, cos, 0],
+        [0, 0, 1],
+    ], dtype=np.float32)
+    return points @ rotation_matrix.T
+
+
+def jitter_points(points, sigma=0.01, clip=0.02):
+    """Add small random noise to each point's position."""
+    noise = np.clip(sigma * np.random.randn(*points.shape), -clip, clip)
+    return points + noise.astype(np.float32)
