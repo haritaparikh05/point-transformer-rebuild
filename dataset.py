@@ -21,7 +21,8 @@ class ModelNet10Dataset(Dataset):
 
     def __getitem__(self, idx):
         path, label = self.samples[idx]
-        points = load_off_as_pointcloud(path, self.num_points)
+        seed = idx if self.split == "test" else None
+        points = load_off_as_pointcloud(path, self.num_points, seed=seed)
         points = normalize_pointcloud(points)
 
         if self.split == "train":

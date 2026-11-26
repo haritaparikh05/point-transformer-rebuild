@@ -2,12 +2,12 @@ import trimesh
 import numpy as np
 import os
 
-def load_off_as_pointcloud(path, num_points=1024):
-    """Load a .off mesh file and sample a fixed-size point cloud from its surface."""
+def load_off_as_pointcloud(path, num_points=1024, seed=None):
+    """Load a .off mesh file and sample a fixed-size point cloud from its surface.
+    If seed is given, sampling is deterministic (same points every call)."""
     mesh = trimesh.load(path, file_type="off", process=False)
-    points, _ = trimesh.sample.sample_surface(mesh, num_points)
+    points, _ = trimesh.sample.sample_surface(mesh, num_points, seed=seed)
     return np.array(points, dtype=np.float32)
-
 
 def normalize_pointcloud(points):
     """Center at origin and scale to fit inside a unit sphere."""
