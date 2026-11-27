@@ -100,3 +100,16 @@ class ClassificationHead(nn.Module):
         x = self.dropout(self.leaky_relu(self.bn2(self.fc2(x))))
         x = self.fc3(x)
         return x
+
+class PointTransformerClassifier(nn.Module):
+    """Full model: input embedding -> attention backbone -> classification head."""
+
+    def __init__(self, num_classes=10, dropout=0.5):
+        super().__init__()
+        self.backbone = PointTransformerBackbone()
+        self.head = ClassificationHead(num_classes=num_classes, dropout=dropout)
+
+    def forward(self, x):
+        global_feature = self.backbone(x)
+        logits = self.head(global_feature)
+        return logits
