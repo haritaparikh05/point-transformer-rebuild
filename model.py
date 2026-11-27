@@ -49,3 +49,34 @@ class OffsetAttention(nn.Module):
         offset = x - out
         offset = self.act(self.after_norm(self.trans_conv(offset)))
         return x + offset
+
+class PointTransformerBackbone(nn.Module):
+    """Input embedding -> 4 stacked offset-attention layers -> concat -> shared MLP -> global feature."""
+
+    def __init__(self):
+        super().__init__()
+        self.input_embedding = InputEmbedding()
+
+        self.sa1 = OffsetAttention(channels=64)
+        self.sa2 = OffsetAttention(channels=64)
+        self.sa3 = OffsetAttention(channels=64)
+        self.sa4 = OffsetAttention(channels=64)
+
+        self.conv_fuse = nn.Conv1d(64 * 4, 1024, kernel_size=1, bias=False)
+        self.bn_fuse = nn.BatchNorm1d(1024)
+        self.relu = nn.ReLU()
+
+    def forward(self, x):
+        # x: (batch, num_points, 3)
+        x = self.input_embedding(x)  # (batch, 64, num_points)
+
+        x1 = self.sa1(x)
+        x2 = self.sa2(x1)
+        x3 = self.sa3(x2)
+        x4 = self.sa4(x3)
+
+        x_concat = torch.cat([x1, x2, x3, x4], dim=1)  # (batch, 256, num_points)
+        x_fused = self.relu(self.bn_fuse(self.conv_fuse(x_concat)))  # (batch, 1024, num_points)
+
+        global_feature = torch.max(x_fused, dim=2)[0]  # (batch, 1024)
+        return global_feature
