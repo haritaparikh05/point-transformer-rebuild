@@ -80,3 +80,23 @@ class PointTransformerBackbone(nn.Module):
 
         global_feature = torch.max(x_fused, dim=2)[0]  # (batch, 1024)
         return global_feature
+
+class ClassificationHead(nn.Module):
+    """MLP decoder: global feature (1024) -> 512 -> 256 -> num_classes."""
+
+    def __init__(self, num_classes=10, dropout=0.5):
+        super().__init__()
+        self.fc1 = nn.Linear(1024, 512)
+        self.bn1 = nn.BatchNorm1d(512)
+        self.fc2 = nn.Linear(512, 256)
+        self.bn2 = nn.BatchNorm1d(256)
+        self.fc3 = nn.Linear(256, num_classes)
+
+        self.leaky_relu = nn.LeakyReLU(negative_slope=0.2)
+        self.dropout = nn.Dropout(dropout)
+
+    def forward(self, x):
+        x = self.dropout(self.leaky_relu(self.bn1(self.fc1(x))))
+        x = self.dropout(self.leaky_relu(self.bn2(self.fc2(x))))
+        x = self.fc3(x)
+        return x
