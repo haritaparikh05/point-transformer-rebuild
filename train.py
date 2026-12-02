@@ -1,8 +1,9 @@
+import os
 import torch
 from torch.utils.data import DataLoader
+from tqdm import tqdm
 from dataset import ModelNet10Dataset
 from model import PointTransformerClassifier
-from tqdm import tqdm
 
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 print("Using device:", device)
@@ -10,6 +11,17 @@ print("Using device:", device)
 NUM_EPOCHS = 100
 BATCH_SIZE = 16
 LEARNING_RATE = 1e-3
+
+# Use Google Drive for checkpoints when running in Colab with Drive mounted,
+# otherwise fall back to a local folder (e.g. when running on your Mac).
+if os.path.isdir("/content/drive/MyDrive"):
+    CHECKPOINT_DIR = "/content/drive/MyDrive/point_transformer_checkpoints"
+else:
+    CHECKPOINT_DIR = "checkpoints"
+os.makedirs(CHECKPOINT_DIR, exist_ok=True)
+
+LATEST_CHECKPOINT_PATH = os.path.join(CHECKPOINT_DIR, "latest_checkpoint.pth")
+BEST_MODEL_PATH = os.path.join(CHECKPOINT_DIR, "best_model.pth")
 
 train_set = ModelNet10Dataset(split="train")
 test_set = ModelNet10Dataset(split="test")
@@ -60,9 +72,20 @@ def evaluate():
 
 
 if __name__ == "__main__":
+    start_epoch = 1
     best_accuracy = 0.0
 
-    for epoch in range(1, NUM_EPOCHS + 1):
+    # Resume from a previous run if a checkpoint exists (e.g. after a Colab disconnect).
+    if os.path.exists(LATEST_CHECKPOINT_PATH):
+        checkpoint = torch.load(LATEST_CHECKPOINT_PATH, map_location=device)
+        model.load_state_dict(checkpoint["model_state_dict"])
+        optimizer.load_state_dict(checkpoint["optimizer_state_dict"])
+        scheduler.load_state_dict(checkpoint["scheduler_state_dict"])
+        start_epoch = checkpoint["epoch"] + 1
+        best_accuracy = checkpoint["best_accuracy"]
+        print(f"Resuming from epoch {start_epoch} (best accuracy so far: {best_accuracy:.4f})")
+
+    for epoch in range(start_epoch, NUM_EPOCHS + 1):
         train_loss = train_one_epoch()
         test_loss, test_accuracy = evaluate()
         scheduler.step()
@@ -72,6 +95,15 @@ if __name__ == "__main__":
 
         if test_accuracy > best_accuracy:
             best_accuracy = test_accuracy
-            torch.save(model.state_dict(), "checkpoints/best_model.pth")
+            torch.save(model.state_dict(), BEST_MODEL_PATH)
+
+        # Save full training state every epoch so we can resume after a disconnect.
+        torch.save({
+            "epoch": epoch,
+            "model_state_dict": model.state_dict(),
+            "optimizer_state_dict": optimizer.state_dict(),
+            "scheduler_state_dict": scheduler.state_dict(),
+            "best_accuracy": best_accuracy,
+        }, LATEST_CHECKPOINT_PATH)
 
     print(f"Best test accuracy: {best_accuracy:.4f}")
