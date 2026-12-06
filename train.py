@@ -22,6 +22,7 @@ os.makedirs(CHECKPOINT_DIR, exist_ok=True)
 
 LATEST_CHECKPOINT_PATH = os.path.join(CHECKPOINT_DIR, "latest_checkpoint.pth")
 BEST_MODEL_PATH = os.path.join(CHECKPOINT_DIR, "best_model.pth")
+LOG_PATH = os.path.join(CHECKPOINT_DIR, "training_log.csv")
 
 train_set = ModelNet10Dataset(split="train")
 test_set = ModelNet10Dataset(split="test")
@@ -85,6 +86,10 @@ if __name__ == "__main__":
         best_accuracy = checkpoint["best_accuracy"]
         print(f"Resuming from epoch {start_epoch} (best accuracy so far: {best_accuracy:.4f})")
 
+    if not os.path.exists(LOG_PATH):
+        with open(LOG_PATH, "w") as f:
+            f.write("epoch,train_loss,test_loss,test_acc\n")
+
     for epoch in range(start_epoch, NUM_EPOCHS + 1):
         train_loss = train_one_epoch()
         test_loss, test_accuracy = evaluate()
@@ -92,6 +97,9 @@ if __name__ == "__main__":
 
         print(f"Epoch {epoch}/{NUM_EPOCHS} | train_loss={train_loss:.4f} | "
               f"test_loss={test_loss:.4f} | test_acc={test_accuracy:.4f}")
+
+        with open(LOG_PATH, "a") as f:
+            f.write(f"{epoch},{train_loss:.4f},{test_loss:.4f},{test_accuracy:.4f}\n")
 
         if test_accuracy > best_accuracy:
             best_accuracy = test_accuracy
